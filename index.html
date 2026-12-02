@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>真剣白刃取り - 反射神経の極み</title>
+<style>
+  @import url('https://googleapis.com');
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #14110f;
+    background-image: radial-gradient(circle at center, #2c241d 0%, #0f0c0a 100%);
+    color: #f4ebd9;
+    font-family: 'Shippori Mincho', "Hiragino Mincho ProN", "Yu Mincho", serif;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  /* ヘッダー */
+  header {
+    width: 100%;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+  }
+
+  .best-score {
+    font-size: 0.95rem;
+    color: #d4af37;
+    border: 1px solid #d4af37;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .sound-btn {
+    background: none;
+    border: 1px solid #8c7a6b;
+    color: #f4ebd9;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-family: inherit;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+
+  /* メインステージ */
+  #stage {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  /* 画面フラッシュ演出 */
+  #flash {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
+    transition: opacity 0.15s ease-out;
+  }
+
+  /* タイトル・メッセージエリア */
+  .title-box {
+    text-align: center;
+    z-index: 5;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: 2.4rem;
+    margin: 0;
+    letter-spacing: 0.15em;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.8);
+    color: #f4ebd9;
+  }
+
+  .subtitle {
+    font-size: 0.95rem;
+    color: #b8a898;
+    margin-top: 6px;
+  }
+
+  /* 掛け声・判定テキスト */
+  #shout {
+    position: absolute;
+    top: 12%;
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: #e63946;
+    text-shadow: 0 0 20px rgba(230, 57, 70, 0.8), 2px 2px 0 #000;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: transform 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.08s;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  #shout.active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* 武士と刀のSVGグラフィック */
+  .scene-svg {
+    width: 280px;
+    height: 300px;
+    overflow: visible;
+  }
+
+  /* 刀のアニメーション */
+  #katana {
+    transform-origin: 240px 60px;
+    transform: rotate(-75deg);
+    transition: transform 0.06s cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+
+  #katana.strike {
+    transform: rotate(0deg);
+  }
+
+  #katana.blocked {
+    transform: rotate(-12deg);
+  }
+
+  /* 腕の切り替え */
+  .arms-ready { display: block; }
+  .arms-catch { display: none; }
+  .state-success .arms-ready { display: none; }
+  .state-success .arms-catch { display: block; }
+
+  /* 結果表示パネル */
+  #result-panel {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(20, 17, 15, 0.92);
+    border: 2px solid #d4af37;
+    padding: 20px 30px;
+    border-radius: 8px;
+    text-align: center;
+    z-index: 30;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+    max-width: 90%;
+  }
+
+  .result-rank {
+    font-size: 2rem;
+    color: #d4af37;
+    font-weight: 900;
+    margin: 5px 0;
+  }
+
+  .result-time {
+    font-size: 1.4rem;
+    margin: 5px 0 12px;
+  }
+
+  .result-desc {
+    font-size: 0.9rem;
+    color: #cbbba8;
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    font-size: 1rem;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  .btn:active {
+    transform: scale(0.95);
+  }
+
+  .btn-primary {
+    background: #d4af37;
+    color: #14110f;
+  }
+
+  .btn-share {
+    background: #1da1f2;
+    color: #fff;
+  }
+
+  /* フッターガイド */
+  footer {
+    padding: 15px;
+    font-size: 0.9rem;
+    color: #9e8e7e;
+    text-align: center;
+    z-index: 10;
+  }
+
+  /* 画面揺れ */
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 6px); }
+    40% { transform: translate(8px, -6px); }
+    60% { transform: translate(-6px, -4px); }
+    80% { transform: translate(6px, 4px); }
+  }
+  .shake {
+    animation: shake 0.25s ease-in-out;
+  }
+</style>
+</head>
+<body>
+
+<div id="flash"></div>
+
+<header>
+  <div class="best-score">最速記録: <span id="best-val">--</span> ms</div>
+  <button class="sound-btn" id="sound-toggle">音：入</button>
+</header>
+
+<div id="stage">
+  <div class="title-box" id="title-box">
+    <h1>真剣白刃取り</h1>
+    <div class="subtitle" id="guide-text">画面をタップして構えよ</div>
+  </div>
+
+  <div id="shout">斬！</div>
+
+  <!-- 武士と刀のイラスト (SVG) -->
+  <svg class="scene-svg" id="samurai-svg" viewBox="0 0 300 300">
+    <!-- 背景の月 -->
+    <circle cx="150" cy="130" r="95" fill="rgba(212, 175, 55, 0.08)" />
+    
+    <!-- 武士の体（着物） -->
+    <path d="M95,280 L110,185 L190,185 L205,280 Z" fill="#2b3a4a" stroke="#111" stroke-width="3"/>
+    <!-- 襟元 -->
+    <path d="M130,185 L150,225 L170,185" fill="none" stroke="#f4ebd9" stroke-width="5"/>
+    <!-- 帯 -->
+    <rect x="105" y="245" width="90" height="22" fill="#4a3525" />
+
+    <!-- 武士の頭 -->
+    <circle cx="150" cy="145" r="32" fill="#e8c39e" stroke="#111" stroke-width="3"/>
+    <!-- ちょんまげ・髪 -->
+    <path d="M118,140 C118,110 182,110 182,140 C182,125 118,125 118,140 Z" fill="#1a1a1a"/>
+    <rect x="142" y="98" width="16" height="20" rx="5" fill="#1a1a1a"/>
+    <!-- 鉢巻 -->
+    <rect x="118" y="130" width="64" height="8" fill="#f4ebd9"/>
+    <!-- 目（集中した眉と目） -->
+    <path d="M130,145 L143,149 M170,145 L157,149" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="137" cy="152" r="2.5" fill="#111"/>
+    <circle cx="163" cy="152" r="2.5" fill="#111"/>
+    <!-- 口 -->
+    <path d="M143,165 L157,165" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+
+    <!-- 構えの腕（待機中） -->
+    <g class="arms-ready">
+      <path d="M110,195 Q85,220 115,235" fill="none" stroke="#2b3a4a" stroke-width="18" stroke-linecap="round"/>
+      <path d="M190,195 Q215,220 185,235" fill="none" stroke="#2b3a4a" stroke-width="18" stroke-linecap="round"/>
+      <circle cx="118" cy="235" r="8" fill="#e8c39e"/>
+      <circle cx="182" cy="235" r="8" fill="#e8c39e"/>
+    </g>
+
+    <!-- 白刃取りの腕（成功時） -->
+    <g class="arms-catch">
+      <path d="M110,195 Q95,130 142,88" fill="none" stroke="#2b3a4a" stroke-width="18" stroke-linecap="round"/>
+      <path d="M190,195 Q205,130 158,88" fill="none" stroke="#2b3a4a" stroke-width="18" stroke-linecap="round"/>
+      <!-- 両手 -->
+      <circle cx="143" cy="85" r="9" fill="#e8c39e" stroke="#111" stroke-width="2"/>
+      <circle cx="157" cy="85" r="9" fill="#e8c39e" stroke="#111" stroke-width="2"/>
+      <!-- 衝撃波エフェクト -->
+      <circle cx="150" cy="85" r="28" fill="none" stroke="#d4af37" stroke-width="3" stroke-dasharray="8 6"/>
+    </g>
+
+    <!-- 振り下ろされる刀 -->
+    <g id="katana">
+      <!-- 刀身 -->
+      <path d="M240,56 L115,82 L120,89 L240,64 Z" fill="#e0e6ed" stroke="#7f8c8d" stroke-width="1.5"/>
+      <!-- 鍔（つば） -->
+      <rect x="238" y="48" width="6" height="24" rx="2" fill="#d4af37"/>
+      <!-- 柄（つか） -->
+      <rect x="244" y="55" width="45" height="10" rx="2" fill="#1a1a1a"/>
+    </g>
+  </svg>
+
+  <!-- 結果表示パネル -->
+  <div id="result-panel">
+    <div id="result-title" style="font-size:1.1rem; color:#b8a898;">判定結果</div>
+    <div class="result-rank" id="result-rank">剣聖</div>
+    <div class="result-time" id="result-time">185 ms</div>
+    <div class="result-desc" id="result-desc">神業の白刃取り！刃が頭皮に触れる寸前で完全に止めた。</div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="retry-btn">もう一戦</button>
+      <button class="btn btn-share" id="share-btn">Xで報告</button>
+    </div>
+  </div>
+</div>
+
+<footer id="footer-msg">
+  「斬！」の合図と同時に画面をタップせよ（お手つき厳禁）
+</footer>
+
+<script>
+  // ゲーム状態: 'idle' (初期), 'waiting' (溜め中), 'strike' (刀振り下ろし), 'result' (結果)
+  let state = 'idle';
+  let timerId = null;
+  let startTime = 0;
+  let bestScore = localStorage.getItem('shirahadori_best') || null;
+  let soundEnabled = true;
+
+  // DOM要素
+  const stage = document.getElementById('stage');
+  const titleBox = document.getElementById('title-box');
+  const guideText = document.getElementById('guide-text');
+  const shout = document.getElementById('shout');
+  const katana = document.getElementById('katana');
+  const samuraiSvg = document.getElementById('samurai-svg');
+  const resultPanel = document.getElementById('result-panel');
+  const resultRank = document.getElementById('result-rank');
+  const resultTime = document.getElementById('result-time');
+  const resultDesc = document.getElementById('result-desc');
+  const bestVal = document.getElementById('best-val');
+  const flash = document.getElementById('flash');
+  const soundToggle = document.getElementById('sound-toggle');
+
+  if (bestScore) bestVal.textContent = bestScore;
+
+  // 音声合成 (Web Audio API)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(type) {
+    if (!soundEnabled) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'ready') {
+      // 鼓のような低い音
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(60, now + 0.25);
+      gain.gain.setValueAtTime(0.4, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
