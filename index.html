@@ -2,93 +2,205 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>真剣白刃取り</title>
 <style>
-  body { margin:0; background:#14110f; color:#f4ebd9; font-family:serif; text-align:center; height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; user-select:none; }
-  button { background:#d4af37; color:#14110f; font-size:1.3rem; font-weight:bold; padding:16px 32px; border:none; border-radius:8px; margin-top:20px; cursor:pointer; }
-  #shout { font-size:4rem; color:#e63946; font-weight:bold; margin:20px 0; min-height:80px; }
-  #msg { font-size:1.2rem; color:#d4af37; min-height:40px; }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body { margin: 0; background: radial-gradient(circle, #2c241d 0%, #0f0c0a 100%); color: #f4ebd9; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; }
+  
+  /* タイトル画面 */
+  #title { position: fixed; inset: 0; background: radial-gradient(circle, #2c241d 0%, #0d0a08 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; padding: 20px; text-align: center; }
+  .emblem { width: 90px; height: 90px; border: 2px solid #d4af37; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; background: rgba(212, 175, 55, 0.08); }
+  h1 { font-size: 2.5rem; margin: 0; letter-spacing: 0.15em; text-shadow: 0 4px 12px #000; }
+  .sub { color: #d4af37; letter-spacing: 0.2em; margin: 6px 0 20px; font-size: 0.95rem; }
+  .rules { background: rgba(0, 0, 0, 0.45); border: 1px solid #5c4d3c; border-radius: 6px; padding: 12px 18px; font-size: 0.85rem; line-height: 1.7; color: #d6c8b8; margin-bottom: 20px; }
+  .start-btn { background: linear-gradient(180deg, #e5c158, #b89028); color: #14110f; font-family: inherit; font-size: 1.25rem; font-weight: bold; letter-spacing: 0.1em; padding: 15px 36px; border: 2px solid #fff3c4; border-radius: 6px; cursor: pointer; box-shadow: 0 6px 20px rgba(212, 175, 55, 0.4); }
+  .start-btn:active { transform: scale(0.95); }
+
+  /* ヘッダー */
+  header { width: 100%; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+  .best { font-size: 0.9rem; color: #d4af37; border: 1px solid #d4af37; padding: 4px 10px; border-radius: 4px; background: rgba(0, 0, 0, 0.5); }
+  .s-btn { background: none; border: 1px solid #8c7a6b; color: #f4ebd9; padding: 6px 12px; border-radius: 4px; font-family: inherit; font-size: 0.85rem; cursor: pointer; }
+
+  /* ゲームステージ */
+  #game { position: relative; width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 20; transition: opacity 0.12s; }
+  #guide { font-size: 1.25rem; color: #d4af37; font-weight: bold; letter-spacing: 0.15em; min-height: 32px; pointer-events: none; }
+  #shout { position: absolute; top: 8%; font-size: 4rem; font-weight: bold; color: #e63946; text-shadow: 0 0 20px rgba(230, 57, 70, 0.8), 2px 2px 0 #000; opacity: 0; transform: scale(0.5); transition: all 0.07s; z-index: 15; pointer-events: none; }
+  #shout.on { opacity: 1; transform: scale(1); }
+
+  /* 武士と刀のイラスト */
+  .samurai-svg { width: 270px; height: 280px; overflow: visible; pointer-events: none; }
+  #katana { transform-origin: 240px 60px; transform: rotate(-75deg); transition: transform 0.06s ease-in; }
+  #katana.strike { transform: rotate(0deg); }
+  #katana.blocked { transform: rotate(-12deg); }
+  .catch { display: none; }
+  .ok .ready { display: none; }
+  .ok .catch { display: block; }
+
+  /* 結果パネル */
+  #res { display: none; flex-direction: column; align-items: center; background: rgba(20, 17, 15, 0.95); border: 2px solid #d4af37; padding: 18px 22px; border-radius: 8px; text-align: center; z-index: 30; max-width: 92%; box-shadow: 0 10px 30px #000; }
+  .rank { font-size: 1.9rem; color: #d4af37; font-weight: bold; margin: 4px 0; }
+  .time { font-size: 1.3rem; margin: 4px 0 10px; }
+  .desc { font-size: 0.88rem; color: #cbbba8; margin-bottom: 16px; line-height: 1.5; }
+  .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .btn { padding: 10px 14px; font-size: 0.9rem; font-family: inherit; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; }
+  .b1 { background: #d4af37; color: #14110f; }
+  .b2 { background: #3d332a; color: #f4ebd9; border: 1px solid #8c7a6b; }
+  .b3 { background: #1da1f2; color: #fff; }
+
+  footer { padding: 12px; font-size: 0.8rem; color: #9e8e7e; text-align: center; }
+  @keyframes shk { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-7px, 5px); } 50% { transform: translate(7px, -5px); } 75% { transform: translate(-5px, -4px); } }
+  .shake { animation: shk 0.25s; }
 </style>
 </head>
 <body>
 
-<div id="debug" style="position:fixed; top:10px; font-size:0.8rem; color:#4caf50;">状態：読み込み完了</div>
+<div id="flash"></div>
 
+<!-- タイトル画面 -->
 <div id="title">
+  <div class="emblem">
+    <svg width="54" height="54" viewBox="0 0 64 64">
+      <line x1="12" y1="52" x2="52" y2="12" stroke="#d4af37" stroke-width="4" stroke-linecap="round"/>
+      <line x1="52" y1="52" x2="12" y2="12" stroke="#d4af37" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </div>
   <h1>真剣白刃取り</h1>
-  <p>「斬！」が出たら画面をタップせよ</p>
-  <button id="btn-start">いざ尋常に勝負</button>
+  <div class="sub">反射神経の極み</div>
+  <div class="rules">
+    一、合図があるまで動かずに気配を読め<br>
+    二、「斬！」の声と同時に画面をタップせよ<br>
+    三、早すぎればお手つき、遅ければ斬られる
+  </div>
+  <div style="color:#d4af37; margin-bottom:20px;">最速記録：<span id="t-best">--</span> ms</div>
+  <button class="start-btn" id="btn-start">いざ尋常に勝負</button>
 </div>
 
-<div id="game" style="display:none; width:100%; height:100%; flex-direction:column; justify-content:center; align-items:center;">
-  <div id="msg">……気配を読め……</div>
-  <div id="shout"></div>
-  <button id="btn-retry" style="display:none;">もう一戦</button>
+<!-- ゲーム画面 -->
+<header>
+  <div class="best">最速記録: <span id="g-best">--</span> ms</div>
+  <button class="s-btn" id="btn-sound">音：入</button>
+</header>
+
+<div id="game">
+  <div id="guide">……気配を読め……</div>
+  <div id="shout">斬！</div>
+
+  <svg class="samurai-svg" id="samurai" viewBox="0 0 300 300">
+    <circle cx="150" cy="130" r="95" fill="rgba(212, 175, 55, 0.08)"/>
+    <path d="M95,280 L110,185 L190,185 L205,280 Z" fill="#2b3a4a" stroke="#111" stroke-width="3"/>
+    <path d="M130,185 L150,225 L170,185" fill="none" stroke="#f4ebd9" stroke-width="5"/>
+    <rect x="105" y="245" width="90" height="22" fill="#4a3525"/>
+    <circle cx="150" cy="145" r="32" fill="#e8c39e" stroke="#111" stroke-width="3"/>
+    <path d="M118,140 C118,110 182,110 182,140 C182,125 118,125 118,140 Z" fill="#1a1a1a"/>
+    <rect x="142" y="98" width="16" height="20" rx="5" fill="#1a1a1a"/>
+    <rect x="118" y="130" width="64" height="8" fill="#f4ebd9"/>
+    <path d="M130,145 L143,149 M170,145 L157,149" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="137" cy="152" r="2.5" fill="#111"/>
+    <circle cx="163" cy="152" r="2.5" fill="#111"/>
+    <path d="M143,165 L157,165" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+
+    <g class="ready">
+      <path d="M110,195 Q85,220 115,235 M190,195 Q215,220 185,235" fill="none" stroke="#2b3a4a" stroke-width="18" stroke-linecap="round"/>
+      <circle cx="118" cy="235" r="8" fill="#e8c39e"/>
+      <circle cx="182" cy="235" r="8" fill="#e8c39e"/>
+    </g>
+
+    <g class="catch">
+      <path d="M110,195 Q95,130 142,88 M190,195 Q205,130 158,88" fill="none" stroke="#2b3a4a" stroke-width="18" stroke-linecap="round"/>
+      <circle cx="143" cy="85" r="9" fill="#e8c39e" stroke="#111" stroke-width="2"/>
+      <circle cx="157" cy="85" r="9" fill="#e8c39e" stroke="#111" stroke-width="2"/>
+      <circle cx="150" cy="85" r="28" fill="none" stroke="#d4af37" stroke-width="3" stroke-dasharray="8 6"/>
+    </g>
+
+    <g id="katana">
+      <path d="M240,56 L115,82 L120,89 L240,64 Z" fill="#e0e6ed" stroke="#7f8c8d" stroke-width="1.5"/>
+      <rect x="238" y="48" width="6" height="24" rx="2" fill="#d4af37"/>
+      <rect x="244" y="55" width="45" height="10" rx="2" fill="#1a1a1a"/>
+    </g>
+  </svg>
+
+  <div id="res">
+    <div style="color:#b8a898;">判定結果</div>
+    <div class="rank" id="r-rank">剣聖</div>
+    <div class="time" id="r-time">185 ms</div>
+    <div class="desc" id="r-desc">神業の白刃取り！</div>
+    <div class="btns">
+      <button class="btn b1" id="btn-retry">もう一戦</button>
+      <button class="btn b2" id="btn-title">タイトルへ</button>
+      <button class="btn b3" id="btn-share">Xで報告</button>
+    </div>
+  </div>
 </div>
+
+<footer>「斬！」の合図と同時に画面をタップせよ</footer>
 
 <script>
-window.onerror = function(e) {
-  document.getElementById('debug').style.color = '#ff5252';
-  document.getElementById('debug').textContent = 'エラー: ' + e;
-};
-
 var state = 'title';
 var timer = null;
 var startTime = 0;
+var soundOn = true;
+var ctx = null;
+var best = '';
+try { best = localStorage.getItem('sb_best') || ''; } catch (e) {}
 
 var titleDiv = document.getElementById('title');
 var gameDiv = document.getElementById('game');
-var msgDiv = document.getElementById('msg');
+var guideDiv = document.getElementById('guide');
 var shoutDiv = document.getElementById('shout');
-var retryBtn = document.getElementById('btn-retry');
+var katanaEl = document.getElementById('katana');
+var samuraiEl = document.getElementById('samurai');
+var resDiv = document.getElementById('res');
+var flashEl = document.getElementById('flash');
+
+function updateBest() {
+  document.getElementById('t-best').textContent = best || '--';
+  document.getElementById('g-best').textContent = best || '--';
+}
+updateBest();
+
+function playTone(f1, f2, dur, type, vol) {
+  if (!soundOn) return;
+  try {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    var now = ctx.currentTime;
+    o.type = type;
+    o.frequency.setValueAtTime(f1, now);
+    o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.01, now + dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(now);
+    o.stop(now + dur);
+  } catch (e) {}
+}
+
+function triggerFlash(c) {
+  flashEl.style.background = c;
+  flashEl.style.opacity = '0.7';
+  setTimeout(function() { flashEl.style.opacity = '0'; }, 80);
+}
+
+document.getElementById('btn-sound').onclick = function(e) {
+  e.stopPropagation();
+  soundOn = !soundOn;
+  this.textContent = soundOn ? '音：入' : '音：切';
+};
 
 document.getElementById('btn-start').onclick = function(e) {
   e.stopPropagation();
   titleDiv.style.display = 'none';
-  gameDiv.style.display = 'flex';
   startWait();
 };
 
-retryBtn.onclick = function(e) {
+document.getElementById('btn-retry').onclick = function(e) {
   e.stopPropagation();
-  startWait();
-};
-
-function startWait() {
-  state = 'wait';
-  msgDiv.textContent = '……気配を読め……';
-  shoutDiv.textContent = '';
-  retryBtn.style.display = 'none';
-  timer = setTimeout(function() {
-    state = 'strike';
-    startTime = Date.now();
-    msgDiv.textContent = '今だ！タップせよ！';
-    shoutDiv.textContent = '斬！';
-  }, 1500 + Math.random() * 2500);
-}
-
-gameDiv.onclick = function(e) {
-  if (e.target.tagName === 'BUTTON') return;
-  if (state === 'wait') {
-    clearTimeout(timer);
-    state = 'end';
-    msgDiv.textContent = 'お手つき！早すぎた！';
-    shoutDiv.textContent = '敗北';
-    retryBtn.style.display = 'inline-block';
-  } else if (state === 'strike') {
-    var ms = Date.now() - startTime;
-    state = 'end';
-    if (ms <= 450) {
-      msgDiv.textContent = '白刃取り成功！（' + ms + ' ms）';
-      shoutDiv.textContent = '勝利！';
-    } else {
-      msgDiv.textContent = '遅すぎた！（' + ms + ' ms）';
-      shoutDiv.textContent = '斬られた';
-    }
-    retryBtn.style.display = 'inline-block';
-  }
-};
-</script>
-</body>
-</html>
